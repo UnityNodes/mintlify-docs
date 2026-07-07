@@ -1,0 +1,147 @@
+---
+title: "Restore Your GenLayer Bradbury Node from Snapshot"
+sidebarTitle: "Bradbury"
+description: "Download and restore the GenLayer Bradbury testnet chain-state snapshot to bootstrap or recover your validator node in under 5 minutes."
+---
+
+Unity Nodes publishes a fresh GenLayer Bradbury testnet snapshot every 6 hours. Whether you're spinning up a brand-new validator or recovering a node that's fallen behind, applying this snapshot replaces a multi-day sync with a ~5-minute restore. The process stops your node, swaps in the chain-state database, and restarts — no config changes required.
+
+<Info>
+  **Direct download:**  
+  `https://snapshots.unitynodes.com/bradbury/latest.tar.gz`
+
+  **Landing page & all available snapshots:**  
+  [https://snapshots.unitynodes.com/bradbury/](https://snapshots.unitynodes.com/bradbury/)
+</Info>
+
+## When to Use This
+
+Restore from snapshot whenever:
+
+- Your node is stuck with the error `recover missing tx data: recovery depth limit reached` after an RPC outage and cannot recover on its own.
+- Your node is hopelessly behind the chain tip and is unable to catch up through normal peer sync.
+- You're doing a fresh install and don't want to wait 4+ days for a full sync from genesis block `501711`.
+
+## Prerequisites
+
+Before you begin, confirm the following:
+
+- GenLayer node **v0.5.12** is installed on your machine.
+- The node runs as a **systemd service** named `genlayer-node.service`.
+- You have **root or sudo** access on the host.
+- You have approximately **1 GB of free disk space** (320 MB compressed, ~850 MB extracted).
+
+## Restore Procedure
+
+<Steps>
+  <Step title="Stop the node">
+    Shut down the GenLayer node service before touching the database.
+
+    ```bash
+    sudo systemctl stop genlayer-node
+    ```
+  </Step>
+
+  <Step title="(Optional) Back up your existing database">
+    If you want to preserve your current chain-state in case you need to roll back, rename the existing database directory before replacing it.
+
+    ```bash
+    sudo mv /opt/genlayer-node/data/node/genlayer.db{,.bak-$(date +%s)}
+    ```
+
+    Skip this step if disk space is limited or you don't need a rollback option.
+  </Step>
+
+  <Step title="Download the snapshot and checksum">
+    Fetch both the snapshot archive and its SHA256 checksum file into your working directory.
+
+    ```bash
+    curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz
+    curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz.sha256
+    ```
+  </Step>
+
+  <Step title="Verify the checksum">
+    Confirm the archive is intact before extracting. The command must print `OK`.
+
+    ```bash
+    sha256sum -c latest.tar.gz.sha256
+    ```
+
+    Expected output:
+
+    ```
+    latest.tar.gz: OK
+    ```
+
+    <Warning>
+      Do **not** proceed if the checksum fails. Delete the downloaded file and re-download before trying again.
+    </Warning>
+  </Step>
+
+  <Step title="Extract the snapshot">
+    Unpack the archive directly into the node's data directory. This recreates the `genlayer.db/` folder with all SST and metadata files.
+
+    ```bash
+    sudo tar -xzf latest.tar.gz -C /opt/genlayer-node/data/node/
+    ```
+  </Step>
+
+  <Step title="Start the node">
+    Bring the service back up. Within 10–30 seconds you should see the sync-complete message in the logs.
+
+    ```bash
+    sudo systemctl start genlayer-node
+    sudo journalctl -fu genlayer-node --no-pager | grep -m1 "Node is synced"
+    ```
+
+    Expected log output:
+
+    ```
+    Node is synced!!!
+    ```
+
+    <Tip>
+      If the log line doesn't appear within 60 seconds, run `sudo journalctl -fu genlayer-node` to check for errors and ensure the database path and permissions are correct.
+    </Tip>
+  </Step>
+</Steps>
+
+## Snapshot Metadata
+
+| Field | Value |
+|---|---|
+| Chain | `bradbury-phase1` |
+| Node version | `v0.5.12` |
+| Protocol | `v0.5:cdc4ba82` |
+| Consensus contract | `0x8aCE036C8C3C5D603dB546b031302FCf149648E8` |
+| Genesis block | `501711` |
+| Compressed size | ~320 MB |
+| Extracted size | ~850 MB |
+| File count | ~170 (156 × `.sst` + metadata) |
+
+## Metadata Endpoint
+
+Query the metadata endpoint to inspect the block height and timestamp of the current snapshot before downloading:
+
+```bash
+curl -s https://snapshots.unitynodes.com/bradbury/latest.txt
+```
+
+Example response:
+
+```
+blockNumber=13899744
+created_at_utc=2026-07-07T22:00:47Z
+node_version=v0.5.12
+protocol=v0.5:cdc4ba82
+chain=bradbury-phase1
+size_bytes=338184506
+```
+
+Use `blockNumber` to confirm the snapshot is recent enough for your needs before committing to the download.
+
+---
+
+For details on verifying snapshot integrity, see [Verification](/snapshots/verification).  
+To automate recurring snapshot restores, see [Automation](/snapshots/automation).

@@ -1,0 +1,96 @@
+---
+title: "Bootstrap a GenLayer Validator Node from Snapshot"
+sidebarTitle: "Bootstrap Node"
+description: "Step-by-step guide to restore a GenLayer validator node from a Unity Nodes snapshot. Go from fresh install or stuck node to fully synced in under 5 minutes."
+---
+
+Unity Nodes publishes free, regularly updated chain-state snapshots for GenLayer testnets at [snapshots.unitynodes.com](https://snapshots.unitynodes.com). Instead of waiting four or more days for your validator to sync from genesis, you can download a compressed snapshot, extract it into your data directory, and have a fully synced node in under five minutes. This guide walks you through the complete restore process for the **Bradbury** testnet.
+
+## Prerequisites
+
+Before you begin, make sure you have the following in place:
+
+- GenLayer node **v0.5.12** installed
+- Node configured to run as a systemd service (`genlayer-node.service`)
+- Root or `sudo` access on the host machine
+- At least **1 GB** of free disk space for the download and extraction
+
+## Restore Procedure
+
+<Steps>
+  <Step title="Stop the node">
+    Shut down the running service before touching any data files.
+
+    ```bash
+    systemctl stop genlayer-node
+    ```
+  </Step>
+
+  <Step title="Back up existing chain state (optional)">
+    If you want to preserve your current database before overwriting it, rename it with a timestamp suffix.
+
+    ```bash
+    mv /opt/genlayer-node/data/node/genlayer.db{,.bak-$(date +%s)}
+    ```
+
+    You can safely skip this step if disk space is limited or if the existing state is already corrupt.
+  </Step>
+
+  <Step title="Download the snapshot and checksum">
+    Fetch both the compressed snapshot archive and its SHA-256 checksum file.
+
+    ```bash
+    curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz
+    curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz.sha256
+    ```
+  </Step>
+
+  <Step title="Verify the checksum">
+    Confirm the downloaded archive is intact and untampered before extracting.
+
+    ```bash
+    sha256sum -c latest.tar.gz.sha256
+    ```
+
+    You must see `latest.tar.gz: OK` before continuing. If the check fails, delete the archive and re-download it.
+  </Step>
+
+  <Step title="Extract the snapshot">
+    Unpack the archive directly into the node data directory.
+
+    ```bash
+    tar -xzf latest.tar.gz -C /opt/genlayer-node/data/node/
+    ```
+
+    This recreates the `genlayer.db/` folder at the correct path. Extracting to any other location will cause SST-file errors on startup — see [Troubleshooting](/guides/troubleshooting) if that happens.
+  </Step>
+
+  <Step title="Start the node">
+    Bring the service back up and watch the logs.
+
+    ```bash
+    systemctl start genlayer-node
+    journalctl -u genlayer-node -f
+    ```
+
+    Within **10–30 seconds** you should see the following line, confirming a successful restore:
+
+    ```
+    Node is synced!!!
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  Before downloading, check the metadata endpoint to confirm how fresh the snapshot is:
+
+  ```bash
+  curl -s https://snapshots.unitynodes.com/bradbury/latest.txt
+  ```
+
+  The response shows the snapshot's creation timestamp, chain height, and protocol version. Snapshots are refreshed every **6 hours**, so in the worst case you will replay only a small number of recent blocks after restore.
+</Tip>
+
+<Note>
+  For a deeper look at how checksums are generated and how to verify them programmatically, see [Snapshot Verification](/snapshots/verification). If you want to automate the restore process — for example as part of a cloud-init script or Ansible playbook — see [Automation](/snapshots/automation).
+</Note>

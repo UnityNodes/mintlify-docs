@@ -1,0 +1,71 @@
+---
+title: "Automate GenLayer Snapshot Restoration with Bash"
+sidebarTitle: "Automation"
+description: "Use the Unity Nodes one-liner automation script to stop your GenLayer node, download the latest snapshot, and restart — all in a single bash command."
+---
+
+Manually downloading and restoring a snapshot every time your node falls behind is tedious and error-prone. Unity Nodes publishes a fresh Bradbury testnet snapshot on a regular schedule, so you can fully automate the restore process with a short bash script and a cron entry. The script below stops your node, clears the stale database, streams the snapshot directly into the data directory, and brings the node back online — no intermediate files, no manual steps.
+
+## Automation script
+
+```bash restore-snapshot.sh
+#!/bin/bash
+SNAP=https://snapshots.unitynodes.com/bradbury
+systemctl stop genlayer-node
+rm -rf /opt/genlayer-node/data/node/genlayer.db/
+curl -fL $SNAP/latest.tar.gz | tar -xzf - -C /opt/genlayer-node/data/node/
+systemctl start genlayer-node
+```
+
+## What each step does
+
+| Line | Command | Purpose |
+|------|---------|---------|
+| 1 | `SNAP=https://...` | Sets the base snapshot URL as a variable so the script is easy to update when new testnets are added. |
+| 2 | `systemctl stop genlayer-node` | Gracefully stops the `genlayer-node.service` before touching any data files, preventing corruption. |
+| 3 | `rm -rf .../genlayer.db/` | Removes the existing database directory so the restored snapshot is extracted into a clean state. |
+| 4 | `curl … \| tar -xzf -` | Streams the compressed archive directly into the data directory without writing a temporary file to disk, saving both time and disk space. |
+| 5 | `systemctl start genlayer-node` | Brings the node back online with the freshly restored chain state. |
+
+<Warning>
+  The `rm -rf` command on line 3 **permanently deletes** your existing `genlayer.db/` directory with no backup. If you have any locally important state — such as custom configuration or data you cannot re-sync — make a backup before running this script:
+
+  ```bash
+  cp -r /opt/genlayer-node/data/node/genlayer.db/ \
+        /opt/genlayer-node/data/node/genlayer.db.bak/
+  ```
+
+  Once the script runs, the previous database is gone and cannot be recovered.
+</Warning>
+
+## Schedule automatic restores with cron
+
+Unity Nodes publishes the Bradbury snapshot on a regular cadence. To keep your node in sync automatically, schedule the script via cron. The example below runs a restore every day at **06:30 UTC** — giving the 06:00 UTC snapshot a few minutes to finish uploading before your job kicks off.
+
+Open your root crontab:
+
+```bash
+sudo crontab -e
+```
+
+Add the following line:
+
+```bash
+30 6 * * * /usr/local/bin/restore-snapshot.sh
+```
+
+Save and exit. Cron will now invoke the script daily. You can adjust the schedule to match however frequently Unity Nodes publishes new snapshots for the testnet you are running.
+
+<Tip>
+  Redirect the script's output to a log file so you have a record of every restore attempt for debugging:
+
+  ```bash
+  30 6 * * * /usr/local/bin/restore-snapshot.sh >> /var/log/genlayer-snapshot.log 2>&1
+  ```
+
+  You can then tail the log after each run with `tail -f /var/log/genlayer-snapshot.log` to confirm the restore completed successfully.
+</Tip>
+
+## Verify before you restore
+
+If you prefer to validate the snapshot archive before extracting it, skip the piped `curl | tar` approach and follow the manual verification steps instead. See [Verify GenLayer Snapshot Integrity with SHA256](/snapshots/verification) for the full walkthrough using `sha256sum`.

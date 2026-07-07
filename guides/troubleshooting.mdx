@@ -1,0 +1,151 @@
+---
+title: "Troubleshoot GenLayer Snapshot Restore Issues"
+sidebarTitle: "Troubleshooting"
+description: "Fix common errors after restoring a GenLayer node from a Unity Nodes snapshot, including SST file errors, keystore issues, and version mismatches."
+---
+
+Most snapshot restores complete without any issues, but a handful of configuration mistakes can leave your node failing to start or unable to catch up to the chain tip. This page covers the four most common problems operators encounter after restoring from a Unity Nodes snapshot, explains why each one happens, and shows you exactly how to fix it.
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="SST-file errors on startup">
+    **Symptom**
+
+    After starting the node you see errors similar to the following in the logs:
+
+    ```
+    error opening database: IO error: While opening a file for sequentially reading: /opt/genlayer-node/data/node/genlayer.db/MANIFEST-000001: No such file or directory
+    ```
+
+    or a stream of `Corruption: Bad table magic number` / `SST file not found` messages.
+
+    **Cause**
+
+    The snapshot archive was extracted to the wrong directory. The `tar` command must target `/opt/genlayer-node/data/node/` so that the archive recreates the `genlayer.db/` folder at exactly that path. If you extracted to `genlayer.db/` directly (or to any parent directory), the internal paths will be wrong.
+
+    **Fix**
+
+    Stop the node, remove the misplaced files, and re-extract to the correct target:
+
+    ```bash
+    systemctl stop genlayer-node
+    rm -rf /opt/genlayer-node/data/node/genlayer.db
+    tar -xzf latest.tar.gz -C /opt/genlayer-node/data/node/
+    systemctl start genlayer-node
+    ```
+
+    Verify the database directory now exists at the expected path before restarting:
+
+    ```bash
+    ls /opt/genlayer-node/data/node/genlayer.db/
+    ```
+  </Accordion>
+
+  <Accordion title="Node stuck at hopelessly_behind after restore">
+    **Symptom**
+
+    The node starts successfully but the status remains `hopelessly_behind` for several minutes and never progresses to `synced`.
+
+    **Cause**
+
+    The snapshot captures chain state at a specific block height. Because snapshots are refreshed every 6 hours, your restored node may need to replay up to a few thousand recent blocks before it reaches the current tip. This is normal and does not indicate a failed restore.
+
+    **Fix**
+
+    Wait **2–5 minutes** and monitor the logs for block-replay progress:
+
+    ```bash
+    journalctl -u genlayer-node -f
+    ```
+
+    You should see block numbers incrementing steadily. Once the node catches up it will log `Node is synced!!!` and the status will change to `synced`.
+
+    If the node is still stuck after 10 minutes, check the snapshot timestamp to ensure you used a recent archive:
+
+    ```bash
+    curl -s https://snapshots.unitynodes.com/bradbury/latest.txt
+    ```
+
+    If the snapshot is more than 6 hours old, wait for the next refresh and re-run the restore.
+  </Accordion>
+
+  <Accordion title="keystore not found error">
+    **Symptom**
+
+    The node fails to start with an error such as:
+
+    ```
+    FATAL keystore not found at /opt/genlayer-node/data/node/keystore/
+    ```
+
+    or the node starts but cannot participate in consensus because validator keys are missing.
+
+    **Cause**
+
+    The snapshot contains **chain state only** — specifically the `genlayer.db/` database. It does not include your validator identity files (`keystore/`), environment configuration (`.env`), or node configuration (`config.yaml`). These files must already exist on the host before you restore.
+
+    **Fix**
+
+    Ensure the following files are present and correct before restarting the node:
+
+    ```bash
+    ls /opt/genlayer-node/data/node/keystore/
+    ls /opt/genlayer-node/data/node/.env
+    ls /opt/genlayer-node/data/node/config.yaml
+    ```
+
+    If you are setting up a brand-new host, follow the GenLayer validator setup guide to generate or restore your keystore, then return to the [Bootstrap Node](/guides/bootstrap-node) guide to apply the snapshot on top of a correctly configured installation.
+
+    <Warning>
+      Never copy a keystore from another validator. Each validator must use its own unique keys to avoid double-signing penalties.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Version mismatch between snapshot and node binary">
+    **Symptom**
+
+    The node starts but immediately crashes or logs messages such as:
+
+    ```
+    incompatible database version: snapshot requires protocol v0.5:cdc4ba82
+    ```
+
+    or the node reports an unexpected protocol version and refuses to connect to peers.
+
+    **Cause**
+
+    Each snapshot is tied to a specific node release. The Bradbury snapshot targets **v0.5.12** (protocol `v0.5:cdc4ba82`). Running a different binary version against this snapshot will result in a version mismatch.
+
+    **Fix**
+
+    Check your installed binary version:
+
+    ```bash
+    genlayer-node --version
+    ```
+
+    If the output does not show `v0.5.12`, update (or downgrade) to the correct release before restoring. After installing the right version, re-run the full restore procedure from [Bootstrap Node](/guides/bootstrap-node).
+
+    <Note>
+      Always verify the required node version in the snapshot metadata before downloading:
+
+      ```bash
+      curl -s https://snapshots.unitynodes.com/bradbury/latest.txt
+      ```
+    </Note>
+  </Accordion>
+</AccordionGroup>
+
+## Getting Help
+
+If none of the solutions above resolve your issue, the Unity Nodes and GenLayer communities are happy to help.
+
+- **X (Twitter):** Reach out to [@UnityTeamNodes](https://x.com/UnityTeamNodes) for snapshot-specific questions.
+- **GenLayer Validators Discord:** Join the `#validators` channel in the GenLayer Discord for peer support from other node operators and the core team.
+
+When asking for help, include the output of `journalctl -u genlayer-node -n 100` and the result of `curl -s https://snapshots.unitynodes.com/bradbury/latest.txt` so the community can diagnose your issue quickly.
+
+<Note>
+  For snapshot download links, sizes, and protocol version details, see the [Bradbury Snapshot](/snapshots/bradbury) page. For checksum verification instructions, see [Snapshot Verification](/snapshots/verification).
+</Note>

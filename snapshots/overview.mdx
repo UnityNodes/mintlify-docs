@@ -1,0 +1,51 @@
+---
+title: "GenLayer Snapshots: Skip Days of Node Sync"
+sidebarTitle: "Overview"
+description: "Unity Nodes provides free GenLayer chain-state snapshots refreshed every 6 hours. Bootstrap or recover your validator node in about 5 minutes."
+---
+
+Unity Nodes hosts free, publicly accessible chain-state snapshots for every active GenLayer testnet. Instead of waiting 4+ days for your validator to sync from genesis, you can download a recent snapshot and have your node fully caught up in about 5 minutes. Snapshots are refreshed every 6 hours, so you're never more than a few hours behind the chain tip when you start.
+
+## Available Networks
+
+<CardGroup cols={2}>
+  <Card
+    title="Bradbury"
+    icon="circle-nodes"
+    href="/snapshots/bradbury"
+  >
+    **Chain:** `bradbury-phase1` · **Node:** v0.5.12
+    
+    ~320 MB compressed · Refreshed every 6 hours
+  </Card>
+</CardGroup>
+
+## What's Inside a Snapshot
+
+Each snapshot contains **only** the public chain-state database — specifically the `genlayer.db/` directory, which holds the node's PebbleDB SST files and metadata. Nothing else is included.
+
+<Note>
+  Snapshots **never** contain private keys, `.env` files, LLM API credentials, or any operator-specific identity material. It is safe to download and apply a Unity Nodes snapshot to any compatible GenLayer node without risk of exposing or overwriting sensitive configuration.
+</Note>
+
+A typical archive unpacks to roughly 170 files: around 156 `.sst` data files plus a small set of PebbleDB metadata files (MANIFEST, OPTIONS, CURRENT, and WAL segments). All of these land under your node's existing `genlayer.db/` directory when extracted.
+
+## Rotation Policy
+
+Unity Nodes retains the **last 4 snapshots** for each network, giving you a rolling 24-hour coverage window at the default 6-hour cadence.
+
+| Property | Value |
+|---|---|
+| Refresh cadence | Every 6 hours (00:00, 06:00, 12:00, 18:00 UTC) |
+| Snapshots retained | 4 (newest 24 hours) |
+| Stable download URL | `latest.tar.gz` symlink — always points to the newest snapshot |
+| Checksum file | `latest.tar.gz.sha256` — SHA256 checksum for integrity verification |
+| Metadata file | `latest.txt` — block height, timestamp, node version, and chain info |
+
+The `latest.tar.gz` symlink is atomically updated after each successful snapshot is written and verified, so you can safely script against it without worrying about downloading a partially written file.
+
+## Live Portal
+
+Browse available snapshots, view per-network metadata, and access direct download links at the Unity Nodes snapshot portal:
+
+**[https://snapshots.unitynodes.com](https://snapshots.unitynodes.com)**

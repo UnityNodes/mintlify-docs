@@ -1,0 +1,55 @@
+{
+  "projectType": "saas",
+  "projectName": "Unity Nodes",
+  "projectDescription": "Unity Nodes operates professional validator infrastructure across multiple blockchain networks and provides free public tooling — including chain-state snapshot services — to help node operators bootstrap and recover quickly.",
+  "theme": "luma",
+  "primaryColor": "#1be39b",
+  "lightColor": "#0c8c5c",
+  "darkColor": "#040404",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "networks"
+            ]
+          },
+          {
+            "group": "GenLayer Snapshots",
+            "pages": [
+              "snapshots/overview",
+              "snapshots/bradbury",
+              "snapshots/verification",
+              "snapshots/automation"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/bootstrap-node",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "GenLayer chain-state snapshots refreshed every 6 hours",
+    "Bootstrap a validator node in ~5 minutes vs. 4+ days of full sync",
+    "SHA256 checksum verification for every snapshot",
+    "Metadata API endpoint for block height, timestamp, and node version",
+    "24-hour snapshot retention window (last 4 snapshots per network)",
+    "Validator infrastructure across GenLayer, Celestia, Cosmos, Monad, Casper, Espresso, Linera, and Canton Network"
+  ],
+  "publicApiSurface": [
+    "GET https://snapshots.unitynodes.com/bradbury/latest.tar.gz",
+    "GET https://snapshots.unitynodes.com/bradbury/latest.tar.gz.sha256",
+    "GET https://snapshots.unitynodes.com/bradbury/latest.txt",
+    "https://snapshots.unitynodes.com (snapshot portal)"
+  ]
+}

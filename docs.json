@@ -1,0 +1,64 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "luma",
+  "name": "Unity Nodes",
+  "colors": {
+    "primary": "#1be39b",
+    "light": "#0c8c5c",
+    "dark": "#040404"
+  },
+  "favicon": "https://media.brand.dev/26d46f3d-dd05-44da-865d-61a4f9c59cdb.jpg",
+  "logo": {
+    "light": "https://media.brand.dev/c2ac8bb2-e752-4dff-ae87-539ff23415e2.svg",
+    "dark": "https://media.brand.dev/c2ac8bb2-e752-4dff-ae87-539ff23415e2.svg",
+    "href": "https://unitynodes.com"
+  },
+  "navbar": {
+    "links": [
+      { "label": "Website", "href": "https://unitynodes.com" }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Snapshot Portal",
+      "href": "https://snapshots.unitynodes.com"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "networks"
+            ]
+          },
+          {
+            "group": "GenLayer Snapshots",
+            "pages": [
+              "snapshots/overview",
+              "snapshots/bradbury",
+              "snapshots/verification",
+              "snapshots/automation"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/bootstrap-node",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "x": "https://x.com/UnityTeamNodes",
+      "github": "https://github.com/unitynodes"
+    }
+  }
+}

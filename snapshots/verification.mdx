@@ -1,0 +1,74 @@
+---
+title: "Verify GenLayer Snapshot Integrity with SHA256"
+sidebarTitle: "Verification"
+description: "Every Unity Nodes snapshot ships with a SHA256 checksum. Learn how to verify your download before restoring to avoid data corruption or security issues."
+---
+
+Every snapshot published at [snapshots.unitynodes.com](https://snapshots.unitynodes.com) includes a SHA256 checksum file alongside the archive. Verifying that checksum before you restore protects you from two real problems: silent corruption during download (partial transfers, flipped bits) and tampered files. Taking thirty seconds to run a checksum check is the cheapest insurance you have before wiping your node's existing database.
+
+## Verify your snapshot
+
+<Steps>
+  <Step title="Download the snapshot archive">
+    Fetch the latest Bradbury testnet snapshot to your current working directory:
+
+    ```bash
+    curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz
+    ```
+
+    The `-f` flag causes `curl` to fail silently on HTTP errors rather than saving an error page as the archive, and `-L` follows any redirects automatically.
+  </Step>
+
+  <Step title="Download the checksum file">
+    Fetch the matching SHA256 checksum file:
+
+    ```bash
+    curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz.sha256
+    ```
+
+    Both files must be in the same directory for the next step to work correctly.
+  </Step>
+
+  <Step title="Run the checksum verification">
+    Use `sha256sum` to verify the archive against the checksum file:
+
+    ```bash
+    sha256sum -c latest.tar.gz.sha256
+    ```
+
+    The `-c` flag tells `sha256sum` to read the expected hash from the `.sha256` file and compare it against the local archive.
+  </Step>
+</Steps>
+
+## Successful output
+
+When the archive is intact and matches the published checksum, you will see:
+
+```
+latest.tar.gz: OK
+```
+
+You can now safely proceed to restore the snapshot to your node's data directory.
+
+<Warning>
+  If the verification fails, you will see `latest.tar.gz: FAILED` along with a mismatch warning. **Do not restore a failed archive.** Delete both files immediately and re-download them:
+
+  ```bash
+  rm latest.tar.gz latest.tar.gz.sha256
+  curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz
+  curl -fLO https://snapshots.unitynodes.com/bradbury/latest.tar.gz.sha256
+  sha256sum -c latest.tar.gz.sha256
+  ```
+
+  If verification continues to fail after a fresh download, check your available disk space and network connection, then contact Unity Nodes support.
+</Warning>
+
+## Additional sanity check with the metadata endpoint
+
+Unity Nodes also publishes a plain-text metadata file for each snapshot. You can use it as a quick sanity check to confirm the snapshot timestamp, size, or version before committing to a full download:
+
+```bash
+curl -fL https://snapshots.unitynodes.com/bradbury/latest.txt
+```
+
+Compare the details returned — such as the snapshot creation time and expected file size — against what you downloaded to confirm you have the most recent build.
